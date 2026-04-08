@@ -1,0 +1,1592 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>台股監控儀表板</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=JetBrains+Mono:wght@300;400;600&family=Bebas+Neue&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0c10;
+    --bg2: #0f1218;
+    --bg3: #161b24;
+    --bg4: #1c2332;
+    --border: #1e2d45;
+    --border2: #243552;
+    --text: #e8eef8;
+    --text2: #8a9ab8;
+    --text3: #4a5a78;
+    --accent: #00d4aa;
+    --accent2: #0099ff;
+    --red: #ff4560;
+    --green: #00d4aa;
+    --yellow: #ffb020;
+    --purple: #7c5cfc;
+    --tsmc: #00d4aa;
+    --foxconn: #0099ff;
+    --delta: #ffb020;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Noto Sans TC', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* GRID BACKGROUND */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,212,170,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,212,170,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 24px 20px;
+  }
+
+  /* HEADER */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 32px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .logo {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+  }
+
+  .logo-main {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 32px;
+    letter-spacing: 4px;
+    color: var(--accent);
+    text-shadow: 0 0 30px rgba(0,212,170,0.4);
+  }
+
+  .logo-sub {
+    font-size: 11px;
+    color: var(--text3);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .last-update {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--text3);
+  }
+
+  .btn-data {
+    background: transparent;
+    border: 1px solid var(--border2);
+    color: var(--text2);
+    padding: 8px 16px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: 'Noto Sans TC', sans-serif;
+    font-size: 13px;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .btn-data:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(0,212,170,0.05);
+  }
+
+  /* TAIEX MAIN */
+  .taiex-section {
+    display: grid;
+    grid-template-columns: 1fr 380px;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+
+  .card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    opacity: 0.4;
+  }
+
+  .card-tsmc::before { background: linear-gradient(90deg, transparent, var(--tsmc), transparent); }
+  .card-foxconn::before { background: linear-gradient(90deg, transparent, var(--foxconn), transparent); }
+  .card-delta::before { background: linear-gradient(90deg, transparent, var(--delta), transparent); }
+
+  .section-label {
+    font-size: 10px;
+    letter-spacing: 3px;
+    color: var(--text3);
+    text-transform: uppercase;
+    font-family: 'JetBrains Mono', monospace;
+    margin-bottom: 8px;
+  }
+
+  .taiex-main-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 56px;
+    font-weight: 300;
+    color: var(--text);
+    line-height: 1;
+    margin-bottom: 6px;
+    letter-spacing: -2px;
+  }
+
+  .taiex-est {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 28px;
+    font-weight: 300;
+    color: var(--accent);
+    letter-spacing: -1px;
+  }
+
+  .taiex-est-label {
+    font-size: 11px;
+    color: var(--text3);
+    margin-left: 8px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .breakdown {
+    margin-top: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .breakdown-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .breakdown-label {
+    font-size: 12px;
+    color: var(--text2);
+    width: 80px;
+    flex-shrink: 0;
+  }
+
+  .breakdown-bar-wrap {
+    flex: 1;
+    height: 6px;
+    background: var(--bg3);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+
+  .breakdown-bar {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 0.6s ease;
+  }
+
+  .breakdown-val {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    width: 60px;
+    text-align: right;
+  }
+
+  /* TAIEX CONTROLS */
+  .controls-card {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .ctrl-group label {
+    display: block;
+    font-size: 11px;
+    color: var(--text3);
+    margin-bottom: 6px;
+    letter-spacing: 1px;
+  }
+
+  .scenario-btns {
+    display: flex;
+    gap: 6px;
+  }
+
+  .scenario-btn {
+    flex: 1;
+    padding: 8px;
+    border: 1px solid var(--border2);
+    background: transparent;
+    color: var(--text2);
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 12px;
+    font-family: 'Noto Sans TC', sans-serif;
+    transition: all 0.2s;
+  }
+
+  .scenario-btn.active {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(0,212,170,0.08);
+  }
+
+  .range-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  input[type=range] {
+    -webkit-appearance: none;
+    flex: 1;
+    height: 4px;
+    background: var(--bg3);
+    border-radius: 2px;
+    outline: none;
+  }
+
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--accent);
+    cursor: pointer;
+    box-shadow: 0 0 8px rgba(0,212,170,0.4);
+  }
+
+  .range-val {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--accent);
+    min-width: 40px;
+    text-align: right;
+  }
+
+  /* STOCKS GRID */
+  .stocks-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+
+  .stock-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 20px;
+  }
+
+  .stock-name {
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--text);
+  }
+
+  .stock-code {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--text3);
+    margin-top: 2px;
+  }
+
+  .stock-badge {
+    font-size: 10px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .badge-growth { background: rgba(0,212,170,0.1); color: var(--green); border: 1px solid rgba(0,212,170,0.2); }
+  .badge-range { background: rgba(0,153,255,0.1); color: var(--foxconn); border: 1px solid rgba(0,153,255,0.2); }
+  .badge-premium { background: rgba(255,176,32,0.1); color: var(--yellow); border: 1px solid rgba(255,176,32,0.2); }
+
+  /* QUARTER DATA DISPLAY */
+  .quarter-data {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  .qd-item {
+    background: var(--bg3);
+    border-radius: 8px;
+    padding: 12px;
+    border: 1px solid var(--border);
+  }
+
+  .qd-label {
+    font-size: 10px;
+    color: var(--text3);
+    margin-bottom: 4px;
+    letter-spacing: 1px;
+  }
+
+  .qd-val {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 20px;
+    color: var(--text);
+    font-weight: 300;
+  }
+
+  .qd-source {
+    font-size: 9px;
+    color: var(--text3);
+    margin-top: 2px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .qd-source.fallback { color: var(--yellow); }
+
+  /* PRICE RANGE BAR */
+  .price-range-section {
+    margin-bottom: 16px;
+  }
+
+  .price-range-label {
+    font-size: 11px;
+    color: var(--text3);
+    margin-bottom: 8px;
+  }
+
+  .price-range-bar {
+    position: relative;
+    height: 28px;
+    background: var(--bg3);
+    border-radius: 6px;
+    overflow: visible;
+    margin-bottom: 4px;
+  }
+
+  .price-range-fill {
+    position: absolute;
+    top: 0; bottom: 0;
+    border-radius: 6px;
+    transition: all 0.5s ease;
+  }
+
+  .price-range-labels {
+    display: flex;
+    justify-content: space-between;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--text3);
+  }
+
+  .price-current-marker {
+    position: absolute;
+    top: -4px; bottom: -4px;
+    width: 3px;
+    background: white;
+    border-radius: 2px;
+    box-shadow: 0 0 8px rgba(255,255,255,0.6);
+    transition: left 0.5s ease;
+    z-index: 2;
+  }
+
+  .position-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 8px;
+    font-size: 12px;
+    padding: 4px 10px;
+    border-radius: 4px;
+  }
+
+  .pos-low { background: rgba(0,212,170,0.1); color: var(--green); }
+  .pos-fair { background: rgba(0,153,255,0.1); color: var(--foxconn); }
+  .pos-high { background: rgba(255,69,96,0.1); color: var(--red); }
+
+  /* PE HISTORY BAR */
+  .pe-history {
+    margin-top: 12px;
+  }
+
+  .pe-history-label {
+    font-size: 11px;
+    color: var(--text3);
+    margin-bottom: 6px;
+  }
+
+  .pe-bar-wrap {
+    position: relative;
+    height: 20px;
+    background: linear-gradient(90deg, rgba(0,212,170,0.15), rgba(0,212,170,0.05), rgba(255,69,96,0.15));
+    border-radius: 4px;
+    overflow: visible;
+  }
+
+  .pe-marker {
+    position: absolute;
+    top: -3px; bottom: -3px;
+    width: 3px;
+    background: var(--accent);
+    border-radius: 2px;
+    box-shadow: 0 0 8px rgba(0,212,170,0.5);
+    transition: left 0.5s ease;
+  }
+
+  .pe-labels {
+    display: flex;
+    justify-content: space-between;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    color: var(--text3);
+    margin-top: 4px;
+  }
+
+  /* FETCH BUTTON */
+  .fetch-btn {
+    background: transparent;
+    border: 1px solid var(--border2);
+    color: var(--text3);
+    padding: 3px 10px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 11px;
+    font-family: 'JetBrains Mono', monospace;
+    transition: all 0.2s;
+  }
+  .fetch-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .fetch-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* OUTPUT */
+  .stock-output {
+    background: var(--bg3);
+    border-radius: 8px;
+    padding: 12px;
+    border: 1px solid var(--border);
+  }
+
+  .output-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .output-row:last-child { border-bottom: none; }
+
+  .output-scenario {
+    font-size: 11px;
+    color: var(--text3);
+  }
+
+  .output-price {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 16px;
+  }
+
+  .price-bear { color: var(--red); }
+  .price-base { color: var(--text); }
+  .price-bull { color: var(--green); }
+
+  /* MODAL */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.8);
+    backdrop-filter: blur(4px);
+    z-index: 100;
+    display: none;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: var(--bg2);
+    border: 1px solid var(--border2);
+    border-radius: 16px;
+    padding: 28px;
+    width: 680px;
+    max-width: 95vw;
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+
+  .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .modal-title {
+    font-size: 18px;
+    font-weight: 500;
+  }
+
+  .modal-close {
+    background: transparent;
+    border: none;
+    color: var(--text3);
+    cursor: pointer;
+    font-size: 20px;
+    line-height: 1;
+    padding: 4px;
+  }
+
+  .modal-close:hover { color: var(--text); }
+
+  /* QUARTER TABS */
+  .quarter-tabs {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+
+  .qtab {
+    padding: 6px 14px;
+    border: 1px solid var(--border2);
+    background: transparent;
+    color: var(--text2);
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    transition: all 0.2s;
+  }
+
+  .qtab.active {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(0,212,170,0.08);
+  }
+
+  /* STOCK TABS */
+  .stock-tabs {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 20px;
+  }
+
+  .stab {
+    padding: 8px 20px;
+    border: 1px solid var(--border2);
+    background: transparent;
+    color: var(--text2);
+    border-radius: 8px;
+    cursor: pointer;
+    font-family: 'Noto Sans TC', sans-serif;
+    font-size: 13px;
+    transition: all 0.2s;
+  }
+
+  .stab[data-stock="2330"].active { border-color: var(--tsmc); color: var(--tsmc); background: rgba(0,212,170,0.08); }
+  .stab[data-stock="2317"].active { border-color: var(--foxconn); color: var(--foxconn); background: rgba(0,153,255,0.08); }
+  .stab[data-stock="2308"].active { border-color: var(--delta); color: var(--delta); background: rgba(255,176,32,0.08); }
+
+  /* FORM */
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-bottom: 16px;
+  }
+
+  .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .form-group label {
+    font-size: 11px;
+    color: var(--text3);
+    letter-spacing: 1px;
+  }
+
+  .form-input {
+    background: var(--bg3);
+    border: 1px solid var(--border2);
+    border-radius: 8px;
+    padding: 10px 14px;
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 16px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .form-input:focus { border-color: var(--accent); }
+  .form-input::placeholder { color: var(--text3); font-size: 13px; }
+
+  .form-hint {
+    font-size: 10px;
+    color: var(--text3);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .fallback-notice {
+    background: rgba(255,176,32,0.08);
+    border: 1px solid rgba(255,176,32,0.2);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 12px;
+    color: var(--yellow);
+    margin-bottom: 16px;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .btn-save {
+    background: var(--accent);
+    border: none;
+    color: #0a0c10;
+    padding: 12px 24px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-family: 'Noto Sans TC', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    transition: all 0.2s;
+    width: 100%;
+  }
+
+  .btn-save:hover { background: #00f0c0; transform: translateY(-1px); }
+
+  .save-confirm {
+    text-align: center;
+    font-size: 12px;
+    color: var(--accent);
+    margin-top: 8px;
+    height: 16px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* HISTORY TABLE */
+  .history-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 12px;
+    font-size: 12px;
+  }
+
+  .history-table th {
+    text-align: left;
+    padding: 8px 10px;
+    color: var(--text3);
+    font-size: 10px;
+    letter-spacing: 1px;
+    border-bottom: 1px solid var(--border);
+    font-weight: 400;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .history-table td {
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--text2);
+  }
+
+  .history-table tr:hover td { background: var(--bg3); }
+
+  .current-row td { color: var(--text); }
+
+  /* TAIEX SECTION TITLE */
+  .section-title {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text2);
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .section-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* AI SLIDER */
+  .ai-slider-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    color: var(--text3);
+    font-family: 'JetBrains Mono', monospace;
+    margin-top: 4px;
+  }
+
+  /* RESPONSIVE */
+  @media (max-width: 900px) {
+    .taiex-section { grid-template-columns: 1fr; }
+    .stocks-grid { grid-template-columns: 1fr; }
+  }
+
+  /* ANIMATIONS */
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .card { animation: fadeIn 0.4s ease backwards; }
+  .card:nth-child(1) { animation-delay: 0.05s; }
+  .card:nth-child(2) { animation-delay: 0.1s; }
+  .stocks-grid .card:nth-child(1) { animation-delay: 0.15s; }
+  .stocks-grid .card:nth-child(2) { animation-delay: 0.2s; }
+  .stocks-grid .card:nth-child(3) { animation-delay: 0.25s; }
+
+  .dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    display: inline-block;
+    animation: pulse 2s infinite;
+  }
+  .dot-green { background: var(--green); box-shadow: 0 0 6px var(--green); }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- HEADER -->
+  <header>
+    <div class="logo">
+      <div class="logo-main">TWSE MONITOR</div>
+      <div class="logo-sub">台股監控系統</div>
+    </div>
+    <div class="header-right">
+      <span class="last-update" id="lastUpdateLabel">— 載入中</span>
+      <button class="btn-data" onclick="openModal()">
+        ⊕ 季度資料管理
+      </button>
+    </div>
+  </header>
+
+  <!-- TAIEX MAIN -->
+  <div class="section-title">台股大盤分析</div>
+  <div class="taiex-section">
+
+    <div class="card">
+      <div class="section-label">TAIEX INDEX</div>
+      <div style="display:flex; align-items:baseline; gap:16px; flex-wrap:wrap; margin-bottom:20px;">
+        <div>
+          <div style="font-size:11px;color:var(--text3);margin-bottom:4px;">現在點位</div>
+          <div class="taiex-main-num" id="taiexCurrent">—</div>
+        </div>
+        <div>
+          <div style="font-size:11px;color:var(--text3);margin-bottom:4px;">預估點位 <span class="taiex-est-label" id="scenarioLabel">（合理）</span></div>
+          <div class="taiex-est" id="taiexEst">—</div>
+        </div>
+      </div>
+
+      <div class="breakdown">
+        <div style="font-size:11px;color:var(--text3);margin-bottom:4px;">漲跌來源拆解</div>
+        <div class="breakdown-item">
+          <div class="breakdown-label" style="color:var(--tsmc)">台積電</div>
+          <div class="breakdown-bar-wrap">
+            <div class="breakdown-bar" id="tsmcBar" style="background:var(--tsmc); width:0%"></div>
+          </div>
+          <div class="breakdown-val" id="tsmcContrib" style="color:var(--tsmc)">—</div>
+        </div>
+        <div class="breakdown-item">
+          <div class="breakdown-label" style="color:var(--text2)">非台積電</div>
+          <div class="breakdown-bar-wrap">
+            <div class="breakdown-bar" id="nonTsmcBar" style="background:var(--text2); width:0%"></div>
+          </div>
+          <div class="breakdown-val" id="nonTsmcContrib" style="color:var(--text2)">—</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CONTROLS -->
+    <div class="card controls-card">
+      <div class="section-label" style="margin-bottom:16px;">調整參數</div>
+
+      <div class="ctrl-group">
+        <label>非台積電成長率</label>
+        <div class="range-wrap">
+          <input type="range" min="-10" max="20" value="5" step="0.5" id="nonTsmcGrowth" oninput="updateAll()">
+          <span class="range-val" id="nonTsmcGrowthVal">5%</span>
+        </div>
+      </div>
+
+      <div class="ctrl-group">
+        <label>台積電權重影響係數</label>
+        <div class="range-wrap">
+          <input type="range" min="0.2" max="0.45" value="0.3" step="0.01" id="tsmcWeight" oninput="updateAll()">
+          <span class="range-val" id="tsmcWeightVal">0.30</span>
+        </div>
+      </div>
+
+      <div class="ctrl-group">
+        <label>台股現在點位（手動輸入）</label>
+        <input type="number" class="form-input" id="taiexInput" value="34600" oninput="updateAll()" style="font-size:16px;">
+      </div>
+
+      <div class="ctrl-group">
+        <label>情境選擇</label>
+        <div class="scenario-btns">
+          <button class="scenario-btn" id="scenBear" onclick="setScenario('bear')">悲觀</button>
+          <button class="scenario-btn active" id="scenBase" onclick="setScenario('base')">合理</button>
+          <button class="scenario-btn" id="scenBull" onclick="setScenario('bull')">樂觀</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- STOCKS -->
+  <div class="section-title">個股分析</div>
+  <div class="stocks-grid">
+
+    <!-- TSMC -->
+    <div class="card card-tsmc">
+      <div class="stock-card-header">
+        <div>
+          <div class="stock-name">台積電</div>
+          <div class="stock-code">2330 · 成長型</div>
+        </div>
+        <div class="stock-badge badge-growth">GROWTH</div>
+      </div>
+
+      <div class="quarter-data">
+        <div class="qd-item">
+          <div class="qd-label">EPS（元）</div>
+          <div class="qd-val" id="tsmc-eps-display">—</div>
+          <div class="qd-source" id="tsmc-eps-src">—</div>
+        </div>
+        <div class="qd-item">
+          <div class="qd-label">P/E</div>
+          <div class="qd-val" id="tsmc-pe-display">—</div>
+          <div class="qd-source" id="tsmc-pe-src">—</div>
+        </div>
+      </div>
+
+      <div class="pe-history">
+        <div class="pe-history-label">P/E 歷史區間（10 ~ 30）</div>
+        <div class="pe-bar-wrap">
+          <div class="pe-marker" id="tsmc-pe-marker" style="left:50%"></div>
+        </div>
+        <div class="pe-labels">
+          <span>10x 低</span><span>20x 合理</span><span>30x 高</span>
+        </div>
+      </div>
+
+      <div style="margin:16px 0 8px;">
+        <div class="price-range-label">合理股價區間</div>
+        <div class="stock-output">
+          <div class="output-row">
+            <span class="output-scenario">悲觀（EPS × 18）</span>
+            <span class="output-price price-bear" id="tsmc-bear">—</span>
+          </div>
+          <div class="output-row">
+            <span class="output-scenario">合理（EPS × 24）</span>
+            <span class="output-price price-base" id="tsmc-base">—</span>
+          </div>
+          <div class="output-row">
+            <span class="output-scenario">樂觀（EPS × 30）</span>
+            <span class="output-price price-bull" id="tsmc-bull">—</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FOXCONN -->
+    <div class="card card-foxconn">
+      <div class="stock-card-header">
+        <div>
+          <div class="stock-name">鴻海</div>
+          <div class="stock-code">2317 · 區間型</div>
+        </div>
+        <div class="stock-badge badge-range">RANGE</div>
+      </div>
+
+      <div class="quarter-data">
+        <div class="qd-item">
+          <div class="qd-label">EPS（元）</div>
+          <div class="qd-val" id="foxconn-eps-display">—</div>
+          <div class="qd-source" id="foxconn-eps-src">—</div>
+        </div>
+        <div class="qd-item">
+          <div class="qd-label">P/E</div>
+          <div class="qd-val" id="foxconn-pe-display">—</div>
+          <div class="qd-source" id="foxconn-pe-src">—</div>
+        </div>
+      </div>
+
+      <div class="live-price-row" style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
+        <div style="flex:1;">
+          <div style="font-size:10px;color:var(--text3);margin-bottom:4px;letter-spacing:1px;">當前股價</div>
+          <div style="display:flex;align-items:baseline;gap:8px;">
+            <span class="qd-val" id="foxconn-live-price" style="color:var(--foxconn)">—</span>
+            <span style="font-size:10px;color:var(--text3);font-family:'JetBrains Mono',monospace;" id="foxconn-price-src">載入中…</span>
+          </div>
+        </div>
+        <div style="flex:1;">
+          <div style="font-size:10px;color:var(--text3);margin-bottom:4px;letter-spacing:1px;">手動覆蓋</div>
+          <input type="number" class="form-input" id="foxconn-price" placeholder="自動抓取" oninput="updateAll()" style="font-size:14px;padding:6px 10px;">
+        </div>
+      </div>
+
+      <div class="price-range-label">區間判斷（P/E 8 ~ 12）</div>
+      <div class="price-range-bar" id="foxconn-range-bar">
+        <div class="price-range-fill" id="foxconn-range-fill" style="background:linear-gradient(90deg,rgba(0,212,170,0.3),rgba(0,153,255,0.3),rgba(255,69,96,0.3)); width:100%"></div>
+        <div class="price-current-marker" id="foxconn-marker" style="left:50%"></div>
+      </div>
+      <div class="price-range-labels">
+        <span id="foxconn-low-label">—</span>
+        <span id="foxconn-mid-label">—</span>
+        <span id="foxconn-high-label">—</span>
+      </div>
+      <div id="foxconn-position" class="position-badge pos-fair">● 位階判斷中</div>
+    </div>
+
+    <!-- DELTA -->
+    <div class="card card-delta">
+      <div class="stock-card-header">
+        <div>
+          <div class="stock-name">台達電</div>
+          <div class="stock-code">2308 · 溢價型</div>
+        </div>
+        <div class="stock-badge badge-premium">PREMIUM</div>
+      </div>
+
+      <div class="quarter-data">
+        <div class="qd-item">
+          <div class="qd-label">EPS（元）</div>
+          <div class="qd-val" id="delta-eps-display">—</div>
+          <div class="qd-source" id="delta-eps-src">—</div>
+        </div>
+        <div class="qd-item">
+          <div class="qd-label">P/E</div>
+          <div class="qd-val" id="delta-pe-display">—</div>
+          <div class="qd-source" id="delta-pe-src">—</div>
+        </div>
+      </div>
+
+      <div class="live-price-row" style="display:flex;align-items:center;gap:10px;margin-bottom:14px;">
+        <div style="flex:1;">
+          <div style="font-size:10px;color:var(--text3);margin-bottom:4px;letter-spacing:1px;">當前股價</div>
+          <div style="display:flex;align-items:baseline;gap:8px;">
+            <span class="qd-val" id="delta-live-price" style="color:var(--delta)">—</span>
+            <span style="font-size:10px;color:var(--text3);font-family:'JetBrains Mono',monospace;" id="delta-price-src">載入中…</span>
+          </div>
+        </div>
+        <div id="delta-position-inline" class="position-badge pos-fair" style="align-self:flex-end;margin-bottom:2px;">● 判斷中</div>
+      </div>
+
+      <div class="ctrl-group" style="margin-bottom:16px;">
+        <label style="font-size:11px;color:var(--text3);display:block;margin-bottom:6px;">AI 熱度溢價</label>
+        <div class="range-wrap">
+          <input type="range" min="1.0" max="1.8" value="1.2" step="0.05" id="delta-premium" oninput="updateAll()">
+          <span class="range-val" id="delta-premium-val">×1.2</span>
+        </div>
+        <div class="ai-slider-labels">
+          <span>保守 ×1.0</span><span>正常 ×1.2</span><span>AI熱 ×1.5</span><span>狂熱 ×1.8</span>
+        </div>
+      </div>
+
+      <div class="stock-output">
+        <div class="output-row">
+          <span class="output-scenario">基礎（×12 × 溢價）</span>
+          <span class="output-price price-bear" id="delta-bear">—</span>
+        </div>
+        <div class="output-row">
+          <span class="output-scenario">合理（×15 × 溢價）</span>
+          <span class="output-price price-base" id="delta-base">—</span>
+        </div>
+        <div class="output-row">
+          <span class="output-scenario">樂觀（×20 × 溢價）</span>
+          <span class="output-price price-bull" id="delta-bull">—</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">季度財務資料管理</div>
+      <button class="modal-close" onclick="closeModal(null, true)">✕</button>
+    </div>
+
+    <!-- STOCK TABS -->
+    <div class="stock-tabs">
+      <button class="stab active" data-stock="2330" onclick="switchStock('2330')">台積電 2330</button>
+      <button class="stab" data-stock="2317" onclick="switchStock('2317')">鴻海 2317</button>
+      <button class="stab" data-stock="2308" onclick="switchStock('2308')">台達電 2308</button>
+    </div>
+
+    <!-- QUARTER TABS -->
+    <div class="section-label" style="margin-bottom:8px;">選擇季度</div>
+    <div class="quarter-tabs" id="quarterTabs"></div>
+
+    <!-- FALLBACK NOTICE -->
+    <div class="fallback-notice" id="fallbackNotice" style="display:none">
+      ⚠ 此季度無資料，顯示時將自動沿用最近一季的數據
+    </div>
+
+    <!-- FORM -->
+    <div class="form-grid">
+      <div class="form-group">
+        <label>EPS（元）</label>
+        <input type="number" class="form-input" id="input-eps" placeholder="例：40.5" step="0.01">
+        <div class="form-hint" id="eps-fallback-hint"></div>
+      </div>
+      <div class="form-group">
+        <label>P/E 倍數</label>
+        <input type="number" class="form-input" id="input-pe" placeholder="例：22" step="0.1">
+        <div class="form-hint" id="pe-fallback-hint"></div>
+      </div>
+    </div>
+
+    <button class="btn-save" onclick="saveData()">儲存此季資料</button>
+    <div class="save-confirm" id="saveConfirm"></div>
+
+    <!-- HISTORY -->
+    <div style="margin-top:24px;">
+      <div class="section-label" style="margin-bottom:10px;">歷史紀錄</div>
+      <table class="history-table" id="historyTable">
+        <thead>
+          <tr>
+            <th>季度</th>
+            <th>EPS（元）</th>
+            <th>P/E</th>
+            <th>輸入時間</th>
+            <th>狀態</th>
+          </tr>
+        </thead>
+        <tbody id="historyBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════
+// DATA LAYER
+// ═══════════════════════════════════════════
+
+const STOCKS = {
+  '2330': '台積電',
+  '2317': '鴻海',
+  '2308': '台達電'
+};
+
+// Generate quarters: current + 7 past
+function getQuarters() {
+  const now = new Date();
+  const quarters = [];
+  let year = now.getFullYear();
+  let q = Math.ceil((now.getMonth() + 1) / 3);
+  for (let i = 0; i < 8; i++) {
+    quarters.push(`${year}Q${q}`);
+    q--;
+    if (q < 1) { q = 4; year--; }
+  }
+  return quarters;
+}
+
+function currentQuarter() {
+  const now = new Date();
+  const q = Math.ceil((now.getMonth() + 1) / 3);
+  return `${now.getFullYear()}Q${q}`;
+}
+
+function storageKey(stock, quarter) {
+  return `twse_${stock}_${quarter}`;
+}
+
+function saveRecord(stock, quarter, eps, pe) {
+  const record = {
+    eps: eps !== '' ? parseFloat(eps) : null,
+    pe: pe !== '' ? parseFloat(pe) : null,
+    savedAt: new Date().toISOString()
+  };
+  localStorage.setItem(storageKey(stock, quarter), JSON.stringify(record));
+}
+
+function getRecord(stock, quarter) {
+  const raw = localStorage.getItem(storageKey(stock, quarter));
+  return raw ? JSON.parse(raw) : null;
+}
+
+// Get effective value: use this quarter's data, or fall back to most recent available
+function getEffectiveData(stock) {
+  const quarters = getQuarters();
+  let eps = null, pe = null, epsQ = null, peQ = null;
+  for (const q of quarters) {
+    const rec = getRecord(stock, q);
+    if (rec) {
+      if (eps === null && rec.eps !== null) { eps = rec.eps; epsQ = q; }
+      if (pe === null && rec.pe !== null) { pe = rec.pe; peQ = q; }
+    }
+    if (eps !== null && pe !== null) break;
+  }
+  return { eps, pe, epsQ, peQ, currentQ: currentQuarter() };
+}
+
+// ═══════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════
+
+let scenario = 'base';
+let activeStock = '2330';
+let activeQuarter = currentQuarter();
+
+// 即時股價快取
+const livePrice = { '2317': null, '2308': null };
+
+// ═══════════════════════════════════════════
+// FETCH LIVE PRICES (Yahoo Finance)
+// ═══════════════════════════════════════════
+
+async function fetchLivePrices() {
+  const stocks = [
+    { id: '2317', symbol: '2317.TW', elPrice: 'foxconn-live-price', elSrc: 'foxconn-price-src' },
+    { id: '2308', symbol: '2308.TW', elPrice: 'delta-live-price',   elSrc: 'delta-price-src'   },
+  ];
+  for (const s of stocks) {
+    try {
+      const url = `https://query1.finance.yahoo.com/v8/finance/chart/${s.symbol}?interval=1d&range=1d`;
+      const res = await fetch(url);
+      const data = await res.json();
+      const price = data?.chart?.result?.[0]?.meta?.regularMarketPrice;
+      if (price) {
+        livePrice[s.id] = price;
+        document.getElementById(s.elPrice).textContent = `$${price.toFixed(1)}`;
+        document.getElementById(s.elSrc).textContent = '即時收盤價 ✓';
+        document.getElementById(s.elSrc).style.color = 'var(--green)';
+        updateAll();
+      } else { throw new Error('no price'); }
+    } catch {
+      document.getElementById(s.elSrc).textContent = '無法抓取，請手動輸入';
+      document.getElementById(s.elPrice).textContent = '—';
+    }
+  }
+}
+
+// 情境設定：分別影響台積電 PE 預期倍率、非台積電成長率調整、整體信心係數
+const scenarioConfig = {
+  bear: { peAdj: -0.15, growthAdj: -0.05, label: '悲觀' },
+  base: { peAdj:  0,    growthAdj:  0,    label: '合理' },
+  bull: { peAdj: +0.15, growthAdj: +0.05, label: '樂觀' },
+};
+const scenarioLabel = { bear: '悲觀', base: '合理', bull: '樂觀' };
+
+// ═══════════════════════════════════════════
+// CALCULATIONS
+// ═══════════════════════════════════════════
+
+function calcTaiex() {
+  const taiexNow = parseFloat(document.getElementById('taiexInput').value) || 34600;
+  const baseGrowth = parseFloat(document.getElementById('nonTsmcGrowth').value) / 100;
+  const tsmcWeight = parseFloat(document.getElementById('tsmcWeight').value);
+  const cfg = scenarioConfig[scenario];
+
+  const tsmc = getEffectiveData('2330');
+  const tsmcEPS = tsmc.eps || 40;
+  const tsmcPE = tsmc.pe || 22;
+
+  // 台積電相對變動：
+  //   基礎：P/E 與 EPS 相對基準的偏離
+  //   情境疊加：不同情境對 PE 預期的額外上下調整
+  const basePE = 22;
+  const baseEPS = 40;
+  const peChange  = (tsmcPE - basePE) / basePE + cfg.peAdj;
+  const epsChange = (tsmcEPS - baseEPS) / baseEPS;
+  const tsmcChange = peChange + epsChange;
+
+  // 非台積電成長率：滑桿基準 + 情境調整
+  const nonTsmcGrowth = baseGrowth + cfg.growthAdj;
+
+  // 核心：從現在指數出發，各部分獨立推估
+  const tsmcBase    = taiexNow * tsmcWeight;
+  const nonTsmcBase = taiexNow * (1 - tsmcWeight);
+  const tsmcFuture    = tsmcBase    * (1 + tsmcChange);
+  const nonTsmcFuture = nonTsmcBase * (1 + nonTsmcGrowth);
+  const totalEst = tsmcFuture + nonTsmcFuture;
+
+  // 各部分貢獻點數 & 百分比
+  const tsmcPts   = tsmcFuture - tsmcBase;
+  const nonPts    = nonTsmcFuture - nonTsmcBase;
+  const totalDiff = totalEst - taiexNow;
+
+  document.getElementById('taiexCurrent').textContent = taiexNow.toLocaleString();
+  document.getElementById('taiexEst').textContent = Math.round(totalEst).toLocaleString();
+  document.getElementById('scenarioLabel').textContent = `（${cfg.label}）`;
+
+  // 條狀圖：顯示各部分貢獻佔「總絕對變動」的比重
+  const absTotal = Math.abs(tsmcPts) + Math.abs(nonPts) || 1;
+  const sign = v => v >= 0 ? '+' : '';
+  document.getElementById('tsmcContrib').textContent    = `${sign(tsmcPts)}${(tsmcPts / taiexNow * 100).toFixed(1)}%`;
+  document.getElementById('nonTsmcContrib').textContent = `${sign(nonPts)}${(nonPts / taiexNow * 100).toFixed(1)}%`;
+  document.getElementById('tsmcBar').style.width    = (Math.abs(tsmcPts) / absTotal * 100).toFixed(1) + '%';
+  document.getElementById('nonTsmcBar').style.width = (Math.abs(nonPts)  / absTotal * 100).toFixed(1) + '%';
+}
+
+function calcTSMC() {
+  const d = getEffectiveData('2330');
+  const eps = d.eps;
+  const pe = d.pe;
+
+  showStockData('tsmc', d);
+
+  if (!eps) return;
+
+  document.getElementById('tsmc-bear').textContent = `$${Math.round(eps * 18).toLocaleString()}`;
+  document.getElementById('tsmc-base').textContent = `$${Math.round(eps * 24).toLocaleString()}`;
+  document.getElementById('tsmc-bull').textContent = `$${Math.round(eps * 30).toLocaleString()}`;
+
+  if (pe) {
+    // PE marker: map 10~30 to 0~100%
+    const pct = Math.max(0, Math.min(100, (pe - 10) / 20 * 100));
+    document.getElementById('tsmc-pe-marker').style.left = pct + '%';
+  }
+}
+
+function calcFoxconn() {
+  const d = getEffectiveData('2317');
+  const eps = d.eps;
+  // 優先：手動覆蓋 → 即時抓取 → 預設150
+  const manualInput = document.getElementById('foxconn-price').value;
+  const currentPrice = manualInput ? parseFloat(manualInput) : (livePrices['2317'] || 150);
+
+  showStockData('foxconn', d);
+
+  const low = eps ? eps * 8 : 100;
+  const mid = eps ? eps * 10 : 130;
+  const high = eps ? eps * 12 : 160;
+
+  document.getElementById('foxconn-low-label').textContent = `$${Math.round(low)}`;
+  document.getElementById('foxconn-mid-label').textContent = `$${Math.round(mid)}`;
+  document.getElementById('foxconn-high-label').textContent = `$${Math.round(high)}`;
+
+  const pct = Math.max(0, Math.min(100, (currentPrice - low) / (high - low) * 100));
+  document.getElementById('foxconn-marker').style.left = pct.toFixed(1) + '%';
+
+  const posEl = document.getElementById('foxconn-position');
+  if (currentPrice < low * 1.05) {
+    posEl.className = 'position-badge pos-low';
+    posEl.innerHTML = `● 低估區間 (< $${Math.round(low)})`;
+  } else if (currentPrice > high * 0.95) {
+    posEl.className = 'position-badge pos-high';
+    posEl.innerHTML = `● 偏高區間 (> $${Math.round(high)})`;
+  } else {
+    posEl.className = 'position-badge pos-fair';
+    posEl.innerHTML = `● 合理區間 ($${Math.round(low)} ~ $${Math.round(high)})`;
+  }
+}
+
+function calcDelta() {
+  const d = getEffectiveData('2308');
+  const eps = d.eps;
+  const premium = parseFloat(document.getElementById('delta-premium').value);
+  const currentPrice = livePrices['2308'] || null;
+
+  showStockData('delta', d);
+  document.getElementById('delta-premium-val').textContent = `×${premium.toFixed(2)}`;
+
+  if (!eps) return;
+
+  const bearPrice = Math.round(eps * 12 * premium);
+  const basePrice = Math.round(eps * 15 * premium);
+  const bullPrice = Math.round(eps * 20 * premium);
+
+  document.getElementById('delta-bear').textContent = `$${bearPrice.toLocaleString()}`;
+  document.getElementById('delta-base').textContent = `$${basePrice.toLocaleString()}`;
+  document.getElementById('delta-bull').textContent = `$${bullPrice.toLocaleString()}`;
+
+  // 台達電位階判斷（對比合理價 basePrice）
+  const posEl = document.getElementById('delta-position-inline');
+  if (currentPrice !== null) {
+    if (currentPrice < bearPrice * 1.05) {
+      posEl.className = 'position-badge pos-low';
+      posEl.innerHTML = `● 低於基礎價`;
+    } else if (currentPrice > bullPrice * 0.95) {
+      posEl.className = 'position-badge pos-high';
+      posEl.innerHTML = `● 超過樂觀價`;
+    } else if (currentPrice > basePrice) {
+      posEl.className = 'position-badge pos-high';
+      posEl.innerHTML = `● 合理偏高`;
+    } else {
+      posEl.className = 'position-badge pos-fair';
+      posEl.innerHTML = `● 合理區間內`;
+    }
+  } else {
+    posEl.className = 'position-badge pos-fair';
+    posEl.innerHTML = `● 待股價載入`;
+  }
+}
+
+function showStockData(prefix, d) {
+  const epsEl = document.getElementById(`${prefix}-eps-display`);
+  const peSrcEl = document.getElementById(`${prefix}-pe-src`);
+  const epsSrcEl = document.getElementById(`${prefix}-eps-src`);
+  const peEl = document.getElementById(`${prefix}-pe-display`);
+
+  epsEl.textContent = d.eps !== null ? d.eps.toFixed(2) : '— 未輸入';
+  peEl.textContent = d.pe !== null ? d.pe.toFixed(1) + 'x' : '— 未輸入';
+
+  const isFallbackEps = d.epsQ && d.epsQ !== d.currentQ;
+  const isFallbackPe = d.peQ && d.peQ !== d.currentQ;
+
+  epsSrcEl.textContent = d.epsQ ? (isFallbackEps ? `沿用 ${d.epsQ}` : d.epsQ) : '尚無資料';
+  epsSrcEl.className = 'qd-source' + (isFallbackEps ? ' fallback' : '');
+
+  peSrcEl.textContent = d.peQ ? (isFallbackPe ? `沿用 ${d.peQ}` : d.peQ) : '尚無資料';
+  peSrcEl.className = 'qd-source' + (isFallbackPe ? ' fallback' : '');
+}
+
+// ═══════════════════════════════════════════
+// LIVE PRICE FETCH
+// ═══════════════════════════════════════════
+
+// 存放抓到的即時股價
+const livePrices = { '2317': null, '2308': null };
+
+async function fetchPrice(symbol, inputId) {
+  const srcId = `${inputId.replace('-price','')}-price-src`.replace('foxconn','foxconn').replace('delta','delta');
+  const liveId = inputId.replace('-price','-live-price');
+  const srcEl  = document.getElementById(srcId.includes('foxconn') ? 'foxconn-price-src' : 'delta-price-src');
+  const liveEl = document.getElementById(liveId);
+
+  if (srcEl) srcEl.textContent = '抓取中…';
+
+  try {
+    // 透過 CORS proxy 抓 Yahoo Finance
+    const proxy = 'https://corsproxy.io/?';
+    const url = `https://query1.finance.yahoo.com/v8/finance/chart/${symbol}.TW?interval=1d&range=1d`;
+    const resp = await fetch(proxy + encodeURIComponent(url));
+    if (!resp.ok) throw new Error('網路錯誤');
+    const json = await resp.json();
+    const meta = json.chart.result[0].meta;
+    const price = meta.regularMarketPrice ?? meta.previousClose;
+    if (!price) throw new Error('無資料');
+
+    livePrices[symbol] = price;
+    if (liveEl) liveEl.textContent = `$${price.toFixed(1)}`;
+    if (srcEl) srcEl.textContent = '即時收盤';
+
+    // 自動填入手動欄位（若手動欄位是空的）
+    const input = document.getElementById(inputId);
+    if (input && !input.value) {
+      input.value = price.toFixed(1);
+    }
+    // 即使有手動覆蓋，也用 live price 計算
+    updateAll();
+  } catch (e) {
+    if (srcEl) srcEl.textContent = '抓取失敗，請手動輸入';
+    if (liveEl) liveEl.textContent = '—';
+  }
+}
+
+// 取得鴻海/台達電的有效股價：手動覆蓋優先，否則用 live price
+function getEffectivePrice(symbol, inputId) {
+  const manual = parseFloat(document.getElementById(inputId)?.value);
+  if (!isNaN(manual) && manual > 0) return manual;
+  return livePrices[symbol] ?? null;
+}
+
+function updateAll() {
+  document.getElementById('tsmcWeightVal').textContent = parseFloat(document.getElementById('tsmcWeight').value).toFixed(2);
+  calcTSMC();
+  calcFoxconn();
+  calcDelta();
+  calcTaiex();
+  updateLastUpdateLabel();
+}
+
+function setScenario(s) {
+  scenario = s;
+  ['bear', 'base', 'bull'].forEach(x => {
+    document.getElementById('scen' + x.charAt(0).toUpperCase() + x.slice(1)).classList.toggle('active', x === s);
+  });
+  updateAll();
+}
+
+function updateLastUpdateLabel() {
+  const now = new Date();
+  document.getElementById('lastUpdateLabel').innerHTML =
+    `<span class="dot dot-green"></span> 更新 ${now.toLocaleTimeString('zh-TW')}`;
+}
+
+// ═══════════════════════════════════════════
+// MODAL
+// ═══════════════════════════════════════════
+
+function openModal() {
+  document.getElementById('modalOverlay').classList.add('open');
+  renderQuarterTabs();
+  loadFormData();
+  renderHistory();
+}
+
+function closeModal(e, force) {
+  if (force || (e && e.target === document.getElementById('modalOverlay'))) {
+    document.getElementById('modalOverlay').classList.remove('open');
+  }
+}
+
+function switchStock(stock) {
+  activeStock = stock;
+  document.querySelectorAll('.stab').forEach(b => b.classList.toggle('active', b.dataset.stock === stock));
+  renderQuarterTabs();
+  loadFormData();
+  renderHistory();
+}
+
+function renderQuarterTabs() {
+  const quarters = getQuarters();
+  const container = document.getElementById('quarterTabs');
+  container.innerHTML = '';
+  quarters.forEach(q => {
+    const btn = document.createElement('button');
+    btn.className = 'qtab' + (q === activeQuarter ? ' active' : '');
+    const rec = getRecord(activeStock, q);
+    btn.textContent = q + (rec ? ' ✓' : '');
+    btn.onclick = () => { activeQuarter = q; renderQuarterTabs(); loadFormData(); };
+    container.appendChild(btn);
+  });
+}
+
+function loadFormData() {
+  const rec = getRecord(activeStock, activeQuarter);
+  const quarters = getQuarters();
+
+  // Find fallback
+  let fallbackEps = null, fallbackPe = null, fallbackQ = null;
+  for (const q of quarters) {
+    if (q === activeQuarter) continue;
+    const r = getRecord(activeStock, q);
+    if (r && (r.eps !== null || r.pe !== null)) {
+      if (!fallbackEps && r.eps !== null) fallbackEps = r.eps;
+      if (!fallbackPe && r.pe !== null) fallbackPe = r.pe;
+      if (!fallbackQ) fallbackQ = q;
+    }
+    if (fallbackEps && fallbackPe) break;
+  }
+
+  document.getElementById('input-eps').value = rec?.eps ?? '';
+  document.getElementById('input-pe').value = rec?.pe ?? '';
+
+  const noData = !rec || (rec.eps === null && rec.pe === null);
+  document.getElementById('fallbackNotice').style.display = noData && fallbackQ ? 'flex' : 'none';
+
+  document.getElementById('eps-fallback-hint').textContent =
+    (!rec?.eps && fallbackEps !== null) ? `無資料時沿用 ${fallbackQ} 的 ${fallbackEps}` : '';
+  document.getElementById('pe-fallback-hint').textContent =
+    (!rec?.pe && fallbackPe !== null) ? `無資料時沿用 ${fallbackQ} 的 ${fallbackPe}` : '';
+}
+
+function saveData() {
+  const eps = document.getElementById('input-eps').value;
+  const pe = document.getElementById('input-pe').value;
+  saveRecord(activeStock, activeQuarter, eps, pe);
+
+  const confirm = document.getElementById('saveConfirm');
+  confirm.textContent = `✓ ${STOCKS[activeStock]} ${activeQuarter} 已儲存`;
+  setTimeout(() => { confirm.textContent = ''; }, 2000);
+
+  renderQuarterTabs();
+  renderHistory();
+  updateAll();
+}
+
+function renderHistory() {
+  const quarters = getQuarters();
+  const tbody = document.getElementById('historyBody');
+  tbody.innerHTML = '';
+  const cq = currentQuarter();
+  quarters.forEach(q => {
+    const rec = getRecord(activeStock, q);
+    const tr = document.createElement('tr');
+    if (q === cq) tr.className = 'current-row';
+    const savedAt = rec?.savedAt ? new Date(rec.savedAt).toLocaleDateString('zh-TW') : '—';
+    tr.innerHTML = `
+      <td>${q}${q === cq ? ' ◀' : ''}</td>
+      <td>${rec?.eps ?? '—'}</td>
+      <td>${rec?.pe ? rec.pe + 'x' : '—'}</td>
+      <td>${savedAt}</td>
+      <td>${rec ? (q === cq ? '<span style="color:var(--green)">本季資料</span>' : '<span style="color:var(--text3)">已記錄</span>') : '<span style="color:var(--text3)">無資料</span>'}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+// ═══════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════
+
+// Seed some default data if nothing exists (first visit demo)
+function seedDefaultData() {
+  const cq = currentQuarter();
+  const quarters = getQuarters();
+  const prevQ = quarters[1];
+  const prev2Q = quarters[2];
+
+  if (!getRecord('2330', cq) && !getRecord('2330', prevQ)) {
+    saveRecord('2330', prevQ, '40.5', '22');
+    saveRecord('2330', prev2Q, '38.2', '21');
+    saveRecord('2317', prevQ, '11.5', '9.5');
+    saveRecord('2317', prev2Q, '10.8', '9');
+    saveRecord('2308', prevQ, '18.3', '30');
+    saveRecord('2308', prev2Q, '16.9', '28');
+  }
+}
+
+seedDefaultData();
+updateAll();
+fetchLivePrices();
+</script>
+</body>
+</html>
